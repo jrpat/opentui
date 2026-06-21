@@ -1700,6 +1700,15 @@ export fn textBufferViewSetTruncate(view_handle: NativeHandle, truncate: bool) v
     object_ptr.setTruncate(truncate);
 }
 
+export fn textBufferViewSetTruncationMode(view_handle: NativeHandle, mode: u8) void {
+    const object_ptr = acquireTextBufferView(view_handle) orelse return;
+    const truncation_mode: text_buffer_view.TruncationMode = switch (mode) {
+        1 => .end,
+        else => .middle,
+    };
+    object_ptr.setTruncationMode(truncation_mode);
+}
+
 pub const ExternalMeasureResult = extern struct {
     line_count: u32,
     width_cols_max: u32,

@@ -1275,6 +1275,19 @@ describe("TextRenderable Selection", () => {
   })
 
   describe("Text Selection with Truncation", () => {
+    it("should render end truncation when requested", async () => {
+      await createTextRenderable(currentRenderer, {
+        content: "0123456789ABCDEFGHIJ",
+        width: 10,
+        height: 1,
+        truncate: true,
+        truncationMode: "end",
+      })
+
+      const frame = captureFrame()
+      expect(frame.split("\n")[0]).toBe("0123456...          ")
+    })
+
     it("should not extend selection across ellipsis in single line", async () => {
       const buffer = currentRenderer.currentRenderBuffer
       const { text } = await createTextRenderable(currentRenderer, {

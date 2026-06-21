@@ -9,6 +9,8 @@ import { MeasureMode } from "../yoga.js"
 import type { LineInfo } from "../zig.js"
 import { SyntaxStyle } from "../syntax-style.js"
 
+export type TruncationMode = "middle" | "end"
+
 export interface TextBufferOptions extends RenderableOptions<TextBufferRenderable> {
   fg?: string | RGBA
   bg?: string | RGBA
@@ -20,6 +22,7 @@ export interface TextBufferOptions extends RenderableOptions<TextBufferRenderabl
   tabIndicator?: string | number
   tabIndicatorColor?: string | RGBA
   truncate?: boolean
+  truncationMode?: TruncationMode
 }
 
 export abstract class TextBufferRenderable extends Renderable implements LineInfoProvider {
@@ -37,6 +40,7 @@ export abstract class TextBufferRenderable extends Renderable implements LineInf
   protected _scrollX: number = 0
   protected _scrollY: number = 0
   protected _truncate: boolean = false
+  protected _truncationMode: TruncationMode = "middle"
   protected _firstLineOffset: number = 0
 
   protected textBuffer: TextBuffer
@@ -54,6 +58,7 @@ export abstract class TextBufferRenderable extends Renderable implements LineInf
     tabIndicator: undefined,
     tabIndicatorColor: undefined,
     truncate: false,
+    truncationMode: "middle" as TruncationMode,
   } satisfies Partial<TextBufferOptions>
 
   constructor(ctx: RenderContext, options: TextBufferOptions) {
@@ -71,6 +76,7 @@ export abstract class TextBufferRenderable extends Renderable implements LineInf
       ? parseColor(options.tabIndicatorColor)
       : this._defaultOptions.tabIndicatorColor
     this._truncate = options.truncate ?? this._defaultOptions.truncate
+    this._truncationMode = options.truncationMode ?? this._defaultOptions.truncationMode
 
     this.textBuffer = TextBuffer.create(this._ctx.widthMethod)
     this.textBufferView = TextBufferView.create(this.textBuffer)
@@ -103,6 +109,7 @@ export abstract class TextBufferRenderable extends Renderable implements LineInf
     }
 
     this.textBufferView.setTruncate(this._truncate)
+    this.textBufferView.setTruncationMode(this._truncationMode)
 
     this.updateTextInfo()
   }
@@ -329,6 +336,18 @@ export abstract class TextBufferRenderable extends Renderable implements LineInf
     if (this._truncate !== value) {
       this._truncate = value
       this.textBufferView.setTruncate(value)
+      this.requestRender()
+    }
+  }
+
+  get truncationMode(): TruncationMode {
+    return this._truncationMode
+  }
+
+  set truncationMode(value: TruncationMode) {
+    if (this._truncationMode !== value) {
+      this._truncationMode = value
+      this.textBufferView.setTruncationMode(value)
       this.requestRender()
     }
   }

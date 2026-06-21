@@ -53,6 +53,11 @@ pub const WrapInfo = struct {
     line_vline_counts: []const u32,
 };
 
+pub const TruncationMode = enum {
+    middle,
+    end,
+};
+
 /// Output structure for virtual line calculation
 pub const VirtualLineOutput = struct {
     virtual_lines: *std.ArrayListUnmanaged(VirtualLine),
@@ -151,6 +156,7 @@ pub const UnifiedTextBufferView = struct {
     tab_indicator: ?u32,
     tab_indicator_color: ?RGBA,
     truncate: bool,
+    truncation_mode: TruncationMode,
     ellipsis_chunk: TextChunk,
     ellipsis_mem_id: u8,
 
@@ -206,6 +212,7 @@ pub const UnifiedTextBufferView = struct {
             .tab_indicator = null,
             .tab_indicator_color = null,
             .truncate = false,
+            .truncation_mode = .middle,
             .ellipsis_chunk = ellipsis_chunk,
             .ellipsis_mem_id = ellipsis_mem_id,
             .cached_measure_width = null,
@@ -810,6 +817,14 @@ pub const UnifiedTextBufferView = struct {
         return self.truncate;
     }
 
+    pub fn setTruncationMode(self: *Self, mode: TruncationMode) void {
+        if (self.truncation_mode != mode) {
+            self.truncation_mode = mode;
+            self.virtual_lines_dirty = true;
+            self.truncation_applied = false;
+        }
+    }
+
     fn ensureTruncation(self: *Self) void {
         if (!self.truncate or self.viewport == null) return;
 
@@ -849,8 +864,8 @@ pub const UnifiedTextBufferView = struct {
             }
 
             const available_width = vp.width - ellipsis_width;
-            const prefix_width = available_width / 2;
-            const suffix_width = available_width - prefix_width;
+            const prefix_width = if (self.truncation_mode == .end) available_width else available_width / 2;
+            const suffix_width = if (self.truncation_mode == .end) 0 else available_width - prefix_width;
 
             var new_chunks: std.ArrayListUnmanaged(VirtualChunk) = .{};
 

@@ -184,6 +184,7 @@ registerEnvVar({
 const CURSOR_STYLE_TO_ID = { block: 0, line: 1, underline: 2, default: 3 } as const
 const CURSOR_ID_TO_STYLE = ["block", "line", "underline", "default"] as const
 const MOUSE_STYLE_TO_ID = { default: 0, pointer: 1, text: 2, crosshair: 3, move: 4, "not-allowed": 5 } as const
+type TruncationMode = "middle" | "end"
 const MAX_FFI_U32 = 0xffff_ffff
 // Global singleton state for FFI tracing to prevent duplicate exit handlers
 let globalTraceSymbols: Record<string, number[]> | null = null
@@ -868,6 +869,10 @@ function getOpenTUILib(libPath?: string) {
     },
     textBufferViewSetTruncate: {
       args: ["u32", "bool"],
+      returns: "void",
+    },
+    textBufferViewSetTruncationMode: {
+      args: ["u32", "u8"],
       returns: "void",
     },
     textBufferViewMeasureForDimensions: {
@@ -2283,6 +2288,7 @@ export interface RenderLib extends AudioEngineLib {
   textBufferViewSetTabIndicator: (view: TextBufferViewHandle, indicator: number) => void
   textBufferViewSetTabIndicatorColor: (view: TextBufferViewHandle, color: RGBA) => void
   textBufferViewSetTruncate: (view: TextBufferViewHandle, truncate: boolean) => void
+  textBufferViewSetTruncationMode: (view: TextBufferViewHandle, mode: TruncationMode) => void
   textBufferViewMeasureForDimensions: (
     view: TextBufferViewHandle,
     width: number,
@@ -4055,6 +4061,10 @@ class FFIRenderLib implements RenderLib {
 
   public textBufferViewSetTruncate(view: Pointer, truncate: boolean): void {
     this.opentui.symbols.textBufferViewSetTruncate(view, ffiBool(truncate))
+  }
+
+  public textBufferViewSetTruncationMode(view: Pointer, mode: TruncationMode): void {
+    this.opentui.symbols.textBufferViewSetTruncationMode(view, mode === "end" ? 1 : 0)
   }
 
   public textBufferViewMeasureForDimensions(

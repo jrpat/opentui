@@ -1,6 +1,7 @@
 import { RGBA } from "./lib/RGBA.js"
 import { resolveRenderLib, type LineInfo, type RenderLib, type TextBufferViewHandle } from "./zig.js"
 import type { TextBuffer } from "./text-buffer.js"
+import type { TruncationMode } from "./renderables/TextBufferRenderable.js"
 
 export class TextBufferView {
   private lib: RenderLib
@@ -173,6 +174,11 @@ export class TextBufferView {
   public setTruncate(truncate: boolean): void {
     this.guard()
     this.lib.textBufferViewSetTruncate(this.viewPtr, truncate)
+  }
+
+  public setTruncationMode(mode: TruncationMode): void {
+    this.guard()
+    this.lib.textBufferViewSetTruncationMode(this.viewPtr, mode)
   }
 
   public measureForDimensions(width: number, height: number): { lineCount: number; widthColsMax: number } | null {

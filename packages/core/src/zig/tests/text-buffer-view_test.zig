@@ -2558,6 +2558,36 @@ test "TextBufferView truncation - verify ellipsis chunk injection" {
     try std.testing.expectEqualStrings("...", ellipsis_text);
 }
 
+test "TextBufferView truncation - end mode places ellipsis after prefix" {
+    const pool = gp.initGlobalPool(std.testing.allocator);
+    defer gp.deinitGlobalPool();
+    const link_pool = link.initGlobalLinkPool(std.testing.allocator);
+    defer link.deinitGlobalLinkPool();
+
+    var tb = try TextBuffer.init(std.testing.allocator, pool, link_pool, .wcwidth);
+    defer tb.deinit();
+
+    var view = try TextBufferView.init(std.testing.allocator, tb);
+    defer view.deinit();
+
+    try tb.setText("0123456789ABCDEFGHIJ");
+
+    view.setTruncate(true);
+    view.setTruncationMode(.end);
+    view.setWrapMode(.none);
+    view.setViewport(.{ .x = 0, .y = 0, .width = 10, .height = 1 });
+
+    const vlines = view.getVirtualLines();
+    const chunks = vlines[0].chunks.items;
+
+    try std.testing.expectEqual(@as(u32, 10), vlines[0].width_cols);
+    try std.testing.expectEqual(@as(u32, 7), vlines[0].ellipsis_pos);
+    try std.testing.expectEqual(@as(usize, 2), chunks.len);
+    try std.testing.expectEqual(@as(u32, 7), chunks[0].width);
+    try std.testing.expectEqual(@as(u32, 3), chunks[1].width);
+    try std.testing.expectEqualStrings("...", chunks[1].chunk.getBytes(tb.memRegistry()));
+}
+
 test "TextBufferView truncation - works with wrapping" {
     const pool = gp.initGlobalPool(std.testing.allocator);
     defer gp.deinitGlobalPool();
